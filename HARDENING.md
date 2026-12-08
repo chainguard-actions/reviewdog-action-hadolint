@@ -16,7 +16,7 @@ Action **reviewdog--action-hadolint/v1** was hardened automatically. 2 finding(s
 
 ### unsafe-shell (severity: high)
 
-script.sh, which the composite action's run step executes, downloads the reviewdog installer and pipes it straight into a shell: `curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh | sh -s -- -b "${TEMP_PATH}" "${REVIEWDOG_VERSION}"`. The URL is pinned to a commit, but the downloaded content is never checked and runs immediately. Save the script to a file first (and ideally check its checksum), then run it as a separate step.
+script.sh, which the composite action's run step calls directly, pipes a remote script into the shell: `curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh | sh -s -- -b "${TEMP_PATH}" "${REVIEWDOG_VERSION}"`. The URL is pinned to a commit SHA, but the content runs as soon as it arrives, with no checksum check first. Download the installer to a file, verify it, then run it as a separate step.
 
 Locations:
 
@@ -57,5 +57,5 @@ Locations:
 
 **Notes:**
 
-script.sh no longer pipes the reviewdog installer into sh. It now downloads the script, which is still pinned to the same commit, into the temp dir and runs it as a file with `sh "$file" -b "${TEMP_PATH}" "${REVIEWDOG_VERSION}"`. I dropped the `-s --`, so the installer's arguments are passed the same way as before. The file is deleted afterwards. This is the same change the earlier harden made. I did not add a checksum check on the downloaded installer, which the finding suggested as an extra step. Nothing was run to test the change.
+script.sh no longer pipes the reviewdog installer into sh. It downloads the installer (still from the same commit-pinned URL) to a temp file, runs it with `sh "$file" -b "$TEMP_PATH" "$REVIEWDOG_VERSION"`, then deletes the file. I dropped the `-s --` so the installer still gets `-b` as its first argument. This is the same change the previous harden made. No checksum check was added: I had no way to look up a trusted hash of the installer, so the protection comes from the commit-pinned URL only. That doesn't fully meet the finding's request to verify the script before running it.
 
