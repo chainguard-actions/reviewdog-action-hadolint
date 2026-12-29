@@ -1,6 +1,4 @@
-#!/bin/sh
-
-# shellcheck disable=SC2086,SC2089,SC2090
+#!/bin/bash
 
 cd "${GITHUB_WORKSPACE}" || exit
 
@@ -10,6 +8,7 @@ PATH="${TEMP_PATH}:$PATH"
 echo '::group::🐶 Installing reviewdog ... https://github.com/reviewdog/reviewdog'
 REVIEWDOG_INSTALL_SCRIPT="${TEMP_PATH}/reviewdog-install.sh"
 curl -sfL https://raw.githubusercontent.com/reviewdog/reviewdog/fd59714416d6d9a1c0692d872e38e7f8448df4fc/install.sh -o "${REVIEWDOG_INSTALL_SCRIPT}" \
+  && [ -s "${REVIEWDOG_INSTALL_SCRIPT}" ] \
   && sh "${REVIEWDOG_INSTALL_SCRIPT}" -b "${TEMP_PATH}" "${REVIEWDOG_VERSION}" 2>&1
 rm -f "${REVIEWDOG_INSTALL_SCRIPT}"
 echo '::endgroup::'
@@ -21,34 +20,42 @@ if [ "$RUNNER_ARCH" = "ARM64" ]; then
   HADOLINT_FILE="hadolint-Linux-arm64"
 fi
 
-wget -q "https://github.com/hadolint/hadolint/releases/download/$HADOLINT_VERSION/$HADOLINT_FILE" -O $TEMP_PATH/hadolint \
-    && chmod +x $TEMP_PATH/hadolint
+wget -q "https://github.com/hadolint/hadolint/releases/download/$HADOLINT_VERSION/$HADOLINT_FILE" -O "$TEMP_PATH/hadolint" \
+    && chmod +x "$TEMP_PATH/hadolint"
 echo '::endgroup::'
 
 export REVIEWDOG_GITHUB_API_TOKEN="${INPUT_GITHUB_TOKEN}"
 
-EXCLUDES=""
-for exclude_path in $INPUT_EXCLUDE; do
-  set -- --exclude="!${exclude_path}"
-  EXCLUDES="$EXCLUDES $*"
+# Split list inputs exactly as upstream's unquoted expansions did (whitespace split + glob),
+# then pass each element as a separate quoted argument.
+# shellcheck disable=SC2206
+exclude_list=($INPUT_EXCLUDE)
+# shellcheck disable=SC2206
+include_list=($INPUT_INCLUDE)
+# shellcheck disable=SC2206
+ignore_rules=($INPUT_HADOLINT_IGNORE)
+# shellcheck disable=SC2206
+hadolint_flags=($INPUT_HADOLINT_FLAGS)
+# shellcheck disable=SC2206
+reviewdog_flags=($INPUT_REVIEWDOG_FLAGS)
+
+EXCLUDES=()
+for exclude_path in "${exclude_list[@]}"; do
+  EXCLUDES+=("--exclude=!${exclude_path}")
 done
 
-INCLUDES=""
-for include_path in $INPUT_INCLUDE; do
-  set -- --exclude="${include_path}"
-  INCLUDES="$INCLUDES $*"
+INCLUDES=()
+for include_path in "${include_list[@]}"; do
+  INCLUDES+=("--exclude=${include_path}")
 done
 
-IGNORE_LIST=""
-for rule in $INPUT_HADOLINT_IGNORE; do
-  IGNORE_LIST="$IGNORE_LIST --ignore $rule"
+for rule in "${ignore_rules[@]}"; do
+  hadolint_flags+=(--ignore "$rule")
 done
-
-INPUT_HADOLINT_FLAGS="$INPUT_HADOLINT_FLAGS $IGNORE_LIST"
 
 echo '::group:: Running hadolint with reviewdog 🐶 ...'
-git ls-files ${INCLUDES} --ignored --cached ${EXCLUDES} \
-  | xargs hadolint -f json ${INPUT_HADOLINT_FLAGS} \
+git ls-files "${INCLUDES[@]}" --ignored --cached "${EXCLUDES[@]}" \
+  | xargs hadolint -f json "${hadolint_flags[@]}" \
   | jq -f "${GITHUB_ACTION_PATH}/to-rdjson.jq" -c \
   | reviewdog -f="rdjson" \
     -name="${INPUT_TOOL_NAME}" \
@@ -57,7 +64,7 @@ git ls-files ${INCLUDES} --ignored --cached ${EXCLUDES} \
     -fail-level="${INPUT_FAIL_LEVEL}" \
     -fail-on-error="${INPUT_FAIL_ON_ERROR}" \
     -level="${INPUT_LEVEL}" \
-    ${INPUT_REVIEWDOG_FLAGS}
+    "${reviewdog_flags[@]}"
 EXIT_CODE=$?
 echo '::endgroup::'
 
