@@ -22,6 +22,7 @@ Hardened by [Chainguard](https://www.chainguard.dev) from the upstream action at
 | v1.57.0 | [`v1.57.0`](https://github.com/chainguard-actions/reviewdog-action-hadolint/tree/v1.57.0) | [`a1cdd83`](https://github.com/reviewdog/action-hadolint/commit/a1cdd83bb88786e06c66709a6c7e0862c4ba575e) | [`HARDENING.md`](https://github.com/chainguard-actions/reviewdog-action-hadolint/blob/v1.57.0/HARDENING.md) |
 | v1.58.0 | [`v1.58.0`](https://github.com/chainguard-actions/reviewdog-action-hadolint/tree/v1.58.0) | [`5142089`](https://github.com/reviewdog/action-hadolint/commit/51420894b1014f78e75ada23c1a2732291ffc774) | [`HARDENING.md`](https://github.com/chainguard-actions/reviewdog-action-hadolint/blob/v1.58.0/HARDENING.md) |
 | v1.59.0 | [`v1.59.0`](https://github.com/chainguard-actions/reviewdog-action-hadolint/tree/v1.59.0) | [`bebc46c`](https://github.com/reviewdog/action-hadolint/commit/bebc46c4913984a56206be1a127c37470bc54b75) | [`HARDENING.md`](https://github.com/chainguard-actions/reviewdog-action-hadolint/blob/v1.59.0/HARDENING.md) |
+| v1.60.0 | [`v1.60.0`](https://github.com/chainguard-actions/reviewdog-action-hadolint/tree/v1.60.0) | [`c7549a1`](https://github.com/reviewdog/action-hadolint/commit/c7549a1ff4975c860733a07f160dd4024284d651) | [`HARDENING.md`](https://github.com/chainguard-actions/reviewdog-action-hadolint/blob/v1.60.0/HARDENING.md) |
 
 ## Privacy
 
